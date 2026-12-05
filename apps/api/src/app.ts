@@ -5,6 +5,8 @@ import { registerRoutes as registerProjects } from "./features/projects/projects
 import { registerRoutes as registerVersions } from "./features/versions/versions.route.js";
 import { registerRoutes as registerPortfolio } from "./features/portfolio/portfolio.route.js";
 import { registerRoutes as registerReviews } from "./features/reviews/reviews.route.js";
+import { registerRoutes as registerBilling } from "./features/billing/billing.route.js";
+import { registerRoutes as registerAdmin } from "./features/admin/admin.route.js";
 import express, { type Request, type Response, type NextFunction } from "express";
 import cors from "cors";
 import { rateLimit } from "express-rate-limit";
@@ -23,6 +25,10 @@ export const prisma = new PrismaClient(),
       "passwordHash",
       "tokenHash",
       "NEBIUS_API_KEY",
+      "BREVO_API_KEY",
+      "qrisFileKey",
+      "qrisFileKeySnapshot",
+      "uploadUrl",
     ],
   });
 export const app = express();
@@ -32,6 +38,9 @@ app.use((_req, res, next) => {
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Referrer-Policy", "no-referrer");
   res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  if (env.NODE_ENV === "production") {
+    res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  }
   res.setHeader("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
   next();
 });
@@ -86,7 +95,7 @@ export async function token(userId: string, refresh = false) {
   return new SignJWT({ sub: userId, type: refresh ? "refresh" : "access" })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime(refresh ? "7d" : "15m")
+    .setExpirationTime(refresh ? "7d" : "30m")
     .sign(key);
 }
 type Authed = Request & {
@@ -95,6 +104,7 @@ type Authed = Request & {
   };
 };
 export const guard = async (req: Request, res: Response, next: NextFunction) => {
+  res.setHeader("Cache-Control", "private, no-store");
   try {
     const h = req.header("authorization");
     if (!h?.startsWith("Bearer ")) throw Error();
@@ -140,14 +150,31 @@ registerProjects(app);
 registerVersions(app);
 registerPortfolio(app);
 registerReviews(app);
+registerBilling(app);
+registerAdmin(app);
 app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
   logger.error({ err, requestId: res.getHeader("x-request-id") }, "request failed");
-  const status = err.status || (err.code === "P2002" ? 409 : 500);
+  const databaseUnavailableCodes = new Set(["P1001", "P1002", "P1008", "P1017", "P2024", "P2037"]);
+  const databaseUnavailable = databaseUnavailableCodes.has(err.code);
+  const duplicateRecord = err.code === "P2002";
+  const status = err.status || (databaseUnavailable ? 503 : duplicateRecord ? 409 : 500);
   res.status(status).json({
     success: false,
     error: {
-      code: err.code || "INTERNAL_ERROR",
-      message: status === 500 ? "Terjadi kesalahan pada server." : err.message,
+      code: databaseUnavailable
+        ? "DATABASE_UNAVAILABLE"
+        : duplicateRecord
+          ? "CONFLICT"
+          : status === 500
+            ? "INTERNAL_ERROR"
+            : err.code || "HTTP_ERROR",
+      message: databaseUnavailable
+        ? "Layanan sedang tidak dapat terhubung ke data akun. Coba lagi beberapa saat lagi."
+        : duplicateRecord
+          ? "Data dengan nilai tersebut sudah digunakan. Periksa kembali lalu coba lagi."
+          : status === 500
+            ? "Terjadi kesalahan pada server."
+            : err.message,
       details: err.details,
     },
     meta: {

@@ -2,17 +2,18 @@ import type { Request, Response } from "express";
 import { env } from "../../config.js";
 import {
   loginAccount,
+  googleAuthAccount,
+  linkGoogleAccount,
   registerAccount,
   revokeRefreshToken,
   rotateRefreshToken,
 } from "./auth.service.js";
+import {
+  resendEmailVerification,
+  verifyEmailAddress,
+} from "./email-verification.service.js";
 
 const REFRESH_COOKIE = "skill_coach_refresh";
-const cookieBase = [
-  `${REFRESH_COOKIE}=`,
-  "Path=/auth",
-  "HttpOnly",
-].join("; ");
 
 function setRefreshCookie(res: Response, refreshToken: string | null) {
   const secure =
@@ -20,7 +21,14 @@ function setRefreshCookie(res: Response, refreshToken: string | null) {
   const sameSite = secure ? "None" : "Lax";
   const value = refreshToken ? encodeURIComponent(refreshToken) : "";
   const maxAge = refreshToken ? 7 * 24 * 60 * 60 : 0;
-  const cookie = `${cookieBase}${value}; SameSite=${sameSite}; Max-Age=${maxAge}${secure ? "; Secure" : ""}`;
+  const cookie = [
+    `${REFRESH_COOKIE}=${value}`,
+    "Path=/auth",
+    "HttpOnly",
+    `SameSite=${sameSite}`,
+    `Max-Age=${maxAge}`,
+    ...(secure ? ["Secure"] : []),
+  ].join("; ");
   res.append("Set-Cookie", cookie);
 }
 
@@ -39,10 +47,19 @@ function getRefreshCookie(req: Request) {
 }
 
 export async function registerController(req: Request, res: Response) {
-  const { refreshToken, ...result } = await registerAccount(req.body);
-  setRefreshCookie(res, refreshToken);
+  const result = await registerAccount(req.body);
   res.setHeader("Cache-Control", "no-store");
   res.locals.ok(result, 201);
+}
+
+export async function verifyEmailController(req: Request, res: Response) {
+  res.setHeader("Cache-Control", "no-store");
+  res.locals.ok(await verifyEmailAddress(req.body.token));
+}
+
+export async function resendVerificationController(req: Request, res: Response) {
+  res.setHeader("Cache-Control", "no-store");
+  res.locals.ok(await resendEmailVerification(req.body.email));
 }
 
 export async function loginController(req: Request, res: Response) {
@@ -56,6 +73,28 @@ export async function loginController(req: Request, res: Response) {
   res.setHeader("Cache-Control", "no-store");
   const { refreshToken: _refreshToken, ...response } = result;
   res.locals.ok(response);
+}
+
+export async function googleAuthController(req: Request, res: Response) {
+  const result = await googleAuthAccount(req.body);
+  if (!result) {
+    return res.status(401).json({
+      success: false,
+      error: {
+        code: "INVALID_GOOGLE_CREDENTIAL",
+        message: "Verifikasi akun Google gagal. Silakan coba lagi.",
+      },
+    });
+  }
+  setRefreshCookie(res, result.refreshToken);
+  res.setHeader("Cache-Control", "no-store");
+  const { refreshToken: _refreshToken, ...response } = result;
+  res.locals.ok(response, result.isNewUser ? 201 : 200);
+}
+
+export async function linkGoogleController(req: Request, res: Response) {
+  const userId = (req as Request & { user: { id: string } }).user.id;
+  res.locals.ok(await linkGoogleAccount(userId, req.body.credential));
 }
 
 export async function refreshController(req: Request, res: Response) {

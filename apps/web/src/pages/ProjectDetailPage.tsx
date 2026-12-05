@@ -23,6 +23,8 @@ import {
   isStoredArtifact,
   uploadArtifact,
 } from "../api";
+import { getUserErrorMessage } from "../lib/errors";
+import { ErrorAlert } from "../components/ui/ErrorAlert";
 import { CoffeePreview, card } from "../components/landing/shared";
 
 const ACCEPT = ".png,.jpg,.jpeg,.webp,.pdf,.docx,.js,.py,.html,.css,.txt,.md";
@@ -107,15 +109,15 @@ const sampleProjectsMap: Record<
   "sample-ui": {
     sampleKindKey: "ui",
     nextFocusTitle: "Ritme jarak",
-    nextFocusDesc: "Dekatkan CTA dengan konteks dan samakan jarak pada keunggulan.",
+    nextFocusDesc:
+      "Dekatkan CTA dengan konteks dan samakan jarak pada keunggulan.",
     project: {
       id: "sample-ui",
       userId: "",
       title: "Landing page toko kopi",
       description:
         "Membantu pengunjung menemukan menu dan suasana kedai kopi lokal melalui landing page yang mudah dipahami.",
-      goal:
-        "Membantu pengunjung menemukan menu dan suasana kedai kopi lokal melalui landing page yang mudah dipahami.",
+      goal: "Membantu pengunjung menemukan menu dan suasana kedai kopi lokal melalui landing page yang mudah dipahami.",
       skillType: "UI",
       visibility: "PUBLIC",
       createdAt: "2026-11-04T08:00:00.000Z",
@@ -159,8 +161,7 @@ const sampleProjectsMap: Record<
       title: "API daftar tugas",
       description:
         "Membuat API sederhana untuk menyimpan dan membaca daftar tugas sebagai latihan dasar backend.",
-      goal:
-        "Membuat API sederhana untuk menyimpan dan membaca daftar tugas sebagai latihan dasar backend.",
+      goal: "Membuat API sederhana untuk menyimpan dan membaca daftar tugas sebagai latihan dasar backend.",
       skillType: "CODE",
       visibility: "PRIVATE",
       createdAt: "2026-11-05T08:00:00.000Z",
@@ -184,15 +185,15 @@ const sampleProjectsMap: Record<
   "sample-essay": {
     sampleKindKey: "essay",
     nextFocusTitle: "Penguatan bukti",
-    nextFocusDesc: "Batasi klaim paragraf 2 dan pangkas pengulangan di paragraf 3.",
+    nextFocusDesc:
+      "Batasi klaim paragraf 2 dan pangkas pengulangan di paragraf 3.",
     project: {
       id: "sample-essay",
       userId: "",
       title: "Esai: Kota yang lebih ramah",
       description:
         "Mengajak pembaca memahami pentingnya kota yang inklusif melalui esai opini untuk majalah kampus.",
-      goal:
-        "Mengajak pembaca memahami pentingnya kota yang inklusif melalui esai opini untuk majalah kampus.",
+      goal: "Mengajak pembaca memahami pentingnya kota yang inklusif melalui esai opini untuk majalah kampus.",
       skillType: "ESSAY",
       visibility: "PRIVATE",
       createdAt: "2026-11-05T08:00:00.000Z",
@@ -265,7 +266,11 @@ function ProgressLineChart({
               <circle cx={x(i)} cy={y(p.score)} r="3.5" fill="#5044b8" />
               <text
                 x={x(i)}
-                y={isLast && points.length > 1 ? y(p.score) - 10 : y(p.score) + 20}
+                y={
+                  isLast && points.length > 1
+                    ? y(p.score) - 10
+                    : y(p.score) + 20
+                }
                 fontSize="11"
                 fontWeight="600"
                 fill="#5044b8"
@@ -329,7 +334,10 @@ export default function ProjectDetailPage() {
     return (
       <div className="rounded-2xl border border-stone-200 bg-white p-8 text-sm text-slate-600">
         Proyek tidak ditemukan.{" "}
-        <Link to="/projects" className="font-semibold text-[#5044B8] hover:underline">
+        <Link
+          to="/projects"
+          className="font-semibold text-[#5044B8] hover:underline"
+        >
           Kembali ke daftar proyek
         </Link>
       </div>
@@ -342,8 +350,7 @@ export default function ProjectDetailPage() {
     project.goal ??
     project.description ??
     "Membantu pengunjung menemukan menu dan suasana kedai kopi lokal melalui landing page yang mudah dipahami.";
-  const isPublic =
-    (localVis ?? project.visibility.toUpperCase()) === "PUBLIC";
+  const isPublic = (localVis ?? project.visibility.toUpperCase()) === "PUBLIC";
 
   // Gabungkan daftar versi (real vs sample)
   const versionsList = isSample
@@ -369,24 +376,23 @@ export default function ProjectDetailPage() {
 
   const focusTitle = isSample
     ? sampleBundle.nextFocusTitle
-    : latestVersion?.review?.improvements?.[0]?.title ?? "Penyempurnaan detail";
+    : (latestVersion?.review?.improvements?.[0]?.title ??
+      "Penyempurnaan detail");
   const focusDesc = isSample
     ? sampleBundle.nextFocusDesc
-    : latestVersion?.review?.improvements?.[0]?.problem ??
-      "Terapkan satu perbaikan prioritas dari review terakhir sebelum mengunggah versi baru.";
+    : (latestVersion?.review?.improvements?.[0]?.problem ??
+      "Terapkan satu perbaikan prioritas dari review terakhir sebelum mengunggah versi baru.");
 
   // Data grafik
   const chartPoints = isSample
-    ? [...sampleBundle.versions]
-        .reverse()
-        .map((v) => ({
-          versionNumber: v.versionNumber,
-          score: v.sampleScore,
-          dateLabel:
-            v.versionNumber === sampleBundle.versions[0]?.versionNumber
-              ? fmtFullDate(v.createdAt)
-              : fmtShortDate(v.createdAt),
-        }))
+    ? [...sampleBundle.versions].reverse().map((v) => ({
+        versionNumber: v.versionNumber,
+        score: v.sampleScore,
+        dateLabel:
+          v.versionNumber === sampleBundle.versions[0]?.versionNumber
+            ? fmtFullDate(v.createdAt)
+            : fmtShortDate(v.createdAt),
+      }))
     : (progressQuery.data ?? [])
         .map((p) => ({
           versionNumber: p.versionNumber,
@@ -451,7 +457,9 @@ export default function ProjectDetailPage() {
           : Boolean(file || essayText.trim());
 
     if (!hasInput) {
-      setFormError("Lengkapi karya revisi terlebih dahulu sebelum meminta review.");
+      setFormError(
+        "Lengkapi karya revisi terlebih dahulu sebelum meminta review.",
+      );
       return;
     }
 
@@ -466,24 +474,24 @@ export default function ProjectDetailPage() {
           ? await uploadArtifact(file)
           : { textContent: await file.text() }
         : {
-            textContent:
-              project!.skillType === "CODE"
-                ? codeText
-                : essayText,
+            textContent: project!.skillType === "CODE" ? codeText : essayText,
           };
 
       const created = await createVersion.mutateAsync(submission);
       navigate(`/projects/${project!.id}/versions/${created.id}`);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Gagal mengunggah revisi.");
+      setFormError(getUserErrorMessage(err, "Gagal mengunggah revisi. Coba lagi."));
     }
   }
 
   return (
-    <div className="space-y-8 pb-10">
+    <div
+      data-theme="skillcoach"
+      className="min-w-0 space-y-7 pb-10 sm:space-y-8"
+    >
       {/* Breadcrumb & Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="max-w-2xl">
+        <div className="max-w-2xl min-w-0">
           <nav aria-label="Breadcrumb" className="text-xs text-slate-600">
             <Link to="/projects" className="hover:text-[#5044B8]">
               Proyek
@@ -493,17 +501,24 @@ export default function ProjectDetailPage() {
           </nav>
 
           <p className="mt-5 text-[11px] font-bold uppercase tracking-[0.09em] text-[#5044B8]">
-            {kindUpper[project.skillType]} · DIBUAT {fmtFullDate(project.createdAt).toUpperCase()}
+            {kindUpper[project.skillType]} · DIBUAT{" "}
+            {fmtFullDate(project.createdAt).toUpperCase()}
           </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-slate-900 sm:text-4xl">
+          <h1 className="mt-2 break-words text-3xl font-semibold tracking-[-0.03em] text-slate-900 sm:text-4xl">
             {displayTitle}
           </h1>
-          <p className="mt-3 text-sm leading-relaxed text-slate-600">{displayGoal}</p>
+          <p className="mt-3 text-sm leading-relaxed text-slate-600">
+            {displayGoal}
+          </p>
 
           {/* Status Pills & Visibility Dropdown */}
           <div className="mt-5 flex flex-wrap items-center gap-2.5">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EFECFA] px-3 py-1 text-xs font-semibold text-[#5044B8]">
-              {isPublic ? <Globe className="size-3.5" /> : <Lock className="size-3.5" />}
+              {isPublic ? (
+                <Globe className="size-3.5" />
+              ) : (
+                <Lock className="size-3.5" />
+              )}
               {isPublic ? "Publik" : "Privat"}
             </span>
             <span className="rounded-full bg-stone-200/70 px-3 py-1 text-xs font-medium text-slate-700">
@@ -556,7 +571,7 @@ export default function ProjectDetailPage() {
         <button
           type="button"
           onClick={openEditModal}
-          className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg border border-stone-200 bg-white px-4 py-2.5 text-xs font-semibold text-[#5044B8] hover:bg-indigo-50"
+          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-1.5 self-start rounded-xl border border-stone-200 bg-white px-4 py-2.5 text-xs font-semibold text-[#5044B8] hover:bg-indigo-50 sm:w-auto"
         >
           Edit detail
           <Pencil className="size-3.5" />
@@ -564,7 +579,7 @@ export default function ProjectDetailPage() {
       </div>
 
       {/* Main 2-Column Layout */}
-      <div className="grid items-start gap-6 lg:grid-cols-12">
+      <div className="grid min-w-0 items-start gap-5 sm:gap-6 lg:grid-cols-12">
         {/* Left Column (7/12) */}
         <div className="space-y-6 lg:col-span-7">
           {/* Karya Preview */}
@@ -583,13 +598,21 @@ export default function ProjectDetailPage() {
             <div className="overflow-hidden rounded-2xl bg-[#FFF1E5] p-6 text-slate-800">
               <div className="mb-3 flex items-center gap-2 text-xs font-medium text-slate-600">
                 <NotebookPen className="size-4 text-[#5044B8]" />
-                <span>Cuplikan naskah · v{latestVersion?.versionNumber ?? 1}</span>
+                <span>
+                  Cuplikan naskah · v{latestVersion?.versionNumber ?? 1}
+                </span>
               </div>
-              <ProjectEssayPreview version={latestVersion} isSample={isSample} />
+              <ProjectEssayPreview
+                version={latestVersion}
+                isSample={isSample}
+              />
             </div>
           ) : latestVersion?.fileType?.startsWith("image/") && !isSample ? (
             <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white p-4">
-              <ProjectImagePreview version={latestVersion} title={displayTitle} />
+              <ProjectImagePreview
+                version={latestVersion}
+                title={displayTitle}
+              />
             </div>
           ) : isSample ? (
             <div className="overflow-hidden rounded-2xl">
@@ -607,11 +630,15 @@ export default function ProjectDetailPage() {
               <p className="text-xs text-slate-500">Skor terkini</p>
               <p className="mt-3 text-4xl font-semibold tracking-[-0.03em] text-slate-900">
                 {currentScore !== null ? currentScore.toFixed(1) : "—"}
-                <span className="ml-1.5 text-sm font-normal text-slate-500">/ 10</span>
+                <span className="ml-1.5 text-sm font-normal text-slate-500">
+                  / 10
+                </span>
               </p>
               {scoreDiff !== null ? (
                 <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-800">
-                  {scoreDiff >= 0 ? `▲ naik +${scoreDiff.toFixed(1)}` : `▼ turun ${scoreDiff.toFixed(1)}`}{" "}
+                  {scoreDiff >= 0
+                    ? `▲ naik +${scoreDiff.toFixed(1)}`
+                    : `▼ turun ${scoreDiff.toFixed(1)}`}{" "}
                   dari v{prevVersion?.versionNumber ?? 1}
                 </span>
               ) : (
@@ -622,25 +649,37 @@ export default function ProjectDetailPage() {
             </div>
 
             <div className={`${card} p-6`}>
-              <p className="text-xs text-slate-500">Fokus perbaikan selanjutnya</p>
+              <p className="text-xs text-slate-500">
+                Fokus perbaikan selanjutnya
+              </p>
               <h2 className="mt-3 text-xl font-semibold tracking-[-0.02em] text-slate-900">
                 {focusTitle}
               </h2>
-              <p className="mt-2 text-xs leading-relaxed text-slate-600">{focusDesc}</p>
+              <p className="mt-2 text-xs leading-relaxed text-slate-600">
+                {focusDesc}
+              </p>
             </div>
           </div>
 
           {/* Perjalanan Skormu Chart */}
           <section className={`${card} p-6 sm:p-7`}>
             <div className="mb-4 flex items-baseline justify-between">
-              <h2 className="text-base font-semibold text-slate-900">Perjalanan skormu</h2>
+              <h2 className="text-base font-semibold text-slate-900">
+                Perjalanan skormu
+              </h2>
               <span className="text-xs text-slate-500">1–10</span>
             </div>
             <ProgressLineChart
               points={
                 chartPoints.length
                   ? chartPoints
-                  : [{ versionNumber: 1, score: currentScore ?? 7.0, dateLabel: fmtFullDate(project.createdAt) }]
+                  : [
+                      {
+                        versionNumber: 1,
+                        score: currentScore ?? 7.0,
+                        dateLabel: fmtFullDate(project.createdAt),
+                      },
+                    ]
               }
               title={displayTitle}
             />
@@ -679,7 +718,9 @@ export default function ProjectDetailPage() {
                         <p className="text-sm font-semibold text-slate-900">
                           {fmtFullDate(v.createdAt)}
                         </p>
-                        <p className="mt-0.5 text-xs text-slate-600">{v.note}</p>
+                        <p className="mt-0.5 text-xs text-slate-600">
+                          {v.note}
+                        </p>
                         <Link
                           to={reviewHref}
                           className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-green-800 hover:underline"
@@ -702,7 +743,8 @@ export default function ProjectDetailPage() {
             </div>
 
             <p className="mt-4 text-xs text-slate-500">
-              Setiap versi menyimpan satu karya dan satu review. Versi lama tetap bisa kamu buka.
+              Setiap versi menyimpan satu karya dan satu review. Versi lama
+              tetap bisa kamu buka.
             </p>
           </section>
         </div>
@@ -710,7 +752,10 @@ export default function ProjectDetailPage() {
         {/* Right Column: Unggah Revisi Form & Info Card (5/12) */}
         <aside className="space-y-5 lg:col-span-5 lg:sticky lg:top-8">
           {revisionOpen ? (
-            <form onSubmit={handleSubmitRevision} className={`${card} p-6 sm:p-7`}>
+            <form
+              onSubmit={handleSubmitRevision}
+              className={`${card} p-6 sm:p-7`}
+            >
               <div className="flex items-center justify-between">
                 <h2 className="text-xl font-semibold tracking-[-0.02em] text-slate-900">
                   Unggah revisi · v{nextVersionNo}
@@ -729,10 +774,12 @@ export default function ProjectDetailPage() {
                 PROYEK YANG SAMA
               </span>
 
-              <p className="mt-3 text-sm font-semibold text-slate-900">{displayTitle}</p>
+              <p className="mt-3 text-sm font-semibold text-slate-900">
+                {displayTitle}
+              </p>
               <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                Tidak perlu membuat proyek baru. Unggahan ini akan menjadi v{nextVersionNo} dan
-                tetap menyimpan riwayat{" "}
+                Tidak perlu membuat proyek baru. Unggahan ini akan menjadi v
+                {nextVersionNo} dan tetap menyimpan riwayat{" "}
                 {versionsList.length >= 2
                   ? `v1 serta v${versionsList[0].versionNumber}`
                   : "v1"}
@@ -751,7 +798,10 @@ export default function ProjectDetailPage() {
                     onDragOver={(e) => e.preventDefault()}
                     className="cursor-pointer rounded-2xl border-2 border-dashed border-[#B9B2E6] bg-[#FAF9FF] px-5 py-7 text-center transition hover:border-[#5044B8]"
                   >
-                    <UploadCloud className="mx-auto size-7 text-[#5044B8]" strokeWidth={1.75} />
+                    <UploadCloud
+                      className="mx-auto size-7 text-[#5044B8]"
+                      strokeWidth={1.75}
+                    />
                     <p className="mt-2.5 text-xs font-medium text-slate-700">
                       Tarik file ke sini atau pilih dari perangkat kamu.
                     </p>
@@ -771,7 +821,9 @@ export default function ProjectDetailPage() {
                   </p>
                   {file && (
                     <div className="mt-2.5 flex items-center justify-between rounded-lg bg-stone-100 px-3 py-2 text-xs">
-                      <span className="truncate font-medium text-slate-800">{file.name}</span>
+                      <span className="truncate font-medium text-slate-800">
+                        {file.name}
+                      </span>
                       <button
                         type="button"
                         onClick={() => setFile(null)}
@@ -828,15 +880,31 @@ export default function ProjectDetailPage() {
               </div>
 
               {formError && (
-                <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">
-                  {formError}
-                </p>
+                <ErrorAlert message={formError} compact className="mt-3" />
               )}
 
               <p className="mt-4 text-xs leading-relaxed text-[#5044B8]">
                 {remaining === undefined
                   ? "Memuat informasi kuota review…"
-                  : `${remaining} review tersisa. Kuota dialokasikan saat review masuk antrean dan dikembalikan jika proses gagal.`}
+                  : `${remaining} kuota bulanan + ${quota?.purchasedCredits ?? 0} kuota pembelian tersedia. Kuota dikembalikan jika review gagal.`}
+              </p>
+              <Link
+                to="/billing"
+                className="mt-2 inline-flex text-xs font-semibold text-[#5044B8] underline"
+              >
+                Beli kuota review
+              </Link>
+              <p className="mt-3 text-xs leading-relaxed text-slate-500">
+                Revisi yang dikirim akan diproses Nebius untuk membuat review
+                AI. Hindari mengirim kata sandi, kunci API, dan data pribadi
+                atau rahasia milik pihak lain.{" "}
+                <Link
+                  to="/privacy"
+                  className="font-semibold text-[#5044B8] underline"
+                >
+                  Info privasi
+                </Link>
+                .
               </p>
 
               <div className="mt-4 space-y-2.5">
@@ -866,9 +934,12 @@ export default function ProjectDetailPage() {
             </form>
           ) : (
             <div className={`${card} p-6`}>
-              <h2 className="text-base font-semibold text-slate-900">Siap mengunggah revisi?</h2>
+              <h2 className="text-base font-semibold text-slate-900">
+                Siap mengunggah revisi?
+              </h2>
               <p className="mt-1.5 text-xs text-slate-600">
-                Tambahkan v{nextVersionNo} ke proyek ini untuk melihat perkembangan skormu.
+                Tambahkan v{nextVersionNo} ke proyek ini untuk melihat
+                perkembangan skormu.
               </p>
               <button
                 type="button"
@@ -882,10 +953,12 @@ export default function ProjectDetailPage() {
 
           {/* Info Card: Pertahankan tujuan proyek */}
           <div className="rounded-2xl bg-[#EFECFA] p-6">
-            <h3 className="text-sm font-semibold text-slate-900">Pertahankan tujuan proyek</h3>
+            <h3 className="text-sm font-semibold text-slate-900">
+              Pertahankan tujuan proyek
+            </h3>
             <p className="mt-2 text-xs leading-relaxed text-slate-600">
-              Bandingkan kualitas versi, bukan mengganti seluruh arah karya. Catatan perubahan
-              membantu kamu mengingat keputusan yang diambil.
+              Bandingkan kualitas versi, bukan mengganti seluruh arah karya.
+              Catatan perubahan membantu kamu mengingat keputusan yang diambil.
             </p>
           </div>
         </aside>
@@ -905,7 +978,9 @@ export default function ProjectDetailPage() {
             className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-slate-900">Edit detail proyek</h2>
+              <h2 className="text-lg font-semibold text-slate-900">
+                Edit detail proyek
+              </h2>
               <button
                 type="button"
                 onClick={() => setEditOpen(false)}

@@ -1,7 +1,28 @@
 import { AccessTokenSchema, ApiEnvelopeSchema, ApiErrorSchema } from "@skill-coach/shared";
 import { session } from "./session";
 
-const BASE_URL = (import.meta.env.VITE_API_URL ?? "http://localhost:3000").replace(/\/$/, "");
+const configuredApiUrl = import.meta.env.VITE_API_URL?.trim();
+
+if (import.meta.env.PROD && !configuredApiUrl) {
+  throw new Error("VITE_API_URL belum diatur untuk production.");
+}
+
+if (configuredApiUrl) {
+  let apiUrl: URL;
+  try {
+    apiUrl = new URL(configuredApiUrl);
+  } catch {
+    throw new Error("VITE_API_URL harus berupa URL lengkap yang diawali https://.");
+  }
+  if (apiUrl.protocol !== "http:" && apiUrl.protocol !== "https:") {
+    throw new Error("VITE_API_URL harus menggunakan HTTP atau HTTPS.");
+  }
+  if (import.meta.env.PROD && apiUrl.protocol !== "https:") {
+    throw new Error("VITE_API_URL wajib menggunakan HTTPS di production.");
+  }
+}
+
+const BASE_URL = (configuredApiUrl || "http://localhost:3000").replace(/\/+$/, "");
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string, public details?: unknown, public meta?: unknown) { super(message); this.name = "ApiError"; }
 }
@@ -9,7 +30,23 @@ type Parser<T> = { parse(value: unknown): T };
 type Options = RequestInit & { auth?: boolean };
 const stale = () => new DOMException("Session changed", "AbortError");
 let refreshing: { generation: number; promise: Promise<void> } | undefined;
-export async function refreshSession(): Promise<void> {
+
+export function accessTokenNeedsRefresh() {
+  const token = session.accessToken;
+  if (!token) return session.hasSession;
+  try {
+    const encodedPayload = token.split(".")[1];
+    if (!encodedPayload) return true;
+    const payload = JSON.parse(
+      atob(encodedPayload.replace(/-/g, "+").replace(/_/g, "/")),
+    ) as { exp?: unknown };
+    return typeof payload.exp !== "number" || payload.exp * 1000 <= Date.now() + 60_000;
+  } catch {
+    return true;
+  }
+}
+
+export async function refreshSession(options: { clearOnAuthFailure?: boolean } = {}): Promise<void> {
   const generation = session.generation;
   if (refreshing?.generation === generation) return refreshing.promise;
   const promise = (async () => {
@@ -22,7 +59,14 @@ export async function refreshSession(): Promise<void> {
       if (generation !== session.generation) throw stale();
       session.rotate(tokens);
     } catch (error) {
-      if (generation === session.generation && error instanceof ApiError && [401, 403].includes(error.status)) session.replace(null);
+      if (
+        options.clearOnAuthFailure !== false &&
+        generation === session.generation &&
+        error instanceof ApiError &&
+        [401, 403].includes(error.status)
+      ) {
+        session.replace(null);
+      }
       throw error;
     }
   })();

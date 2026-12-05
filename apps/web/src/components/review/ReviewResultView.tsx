@@ -1,14 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  Check,
-  Copy,
-  Maximize2,
-  Plus,
-  Minus,
-  Sparkles,
-  X,
-} from "lucide-react";
+import { Check, Copy, Maximize2, Plus, Minus, Sparkles, X } from "lucide-react";
 import type { Project, Review, Version } from "@skill-coach/shared";
 import { useProfile, useReviewFeedback } from "../../api";
 import { useVersionPreview } from "../../api";
@@ -70,7 +62,13 @@ function ScoreSegments({ value }: { value: number }) {
   );
 }
 
-function DeltaBadge({ delta, pill = false }: { delta: number; pill?: boolean }) {
+function DeltaBadge({
+  delta,
+  pill = false,
+}: {
+  delta: number;
+  pill?: boolean;
+}) {
   if (delta > 0) {
     return (
       <span
@@ -110,7 +108,10 @@ function DeltaBadge({ delta, pill = false }: { delta: number; pill?: boolean }) 
   );
 }
 
-function splitSummaryHeadline(summary: string): { headline: string; body: string } {
+function splitSummaryHeadline(summary: string): {
+  headline: string;
+  body: string;
+} {
   const sentences = summary.split(/(?<=\.)\s+/);
   if (sentences.length >= 3) {
     return {
@@ -160,14 +161,18 @@ function LeftColumn({
                 <span className="w-5 shrink-0 select-none text-right text-slate-500">
                   {String(i + 1).padStart(2, "0")}
                 </span>
-                <pre className="whitespace-pre text-slate-100">{line || " "}</pre>
+                <pre className="whitespace-pre text-slate-100">
+                  {line || " "}
+                </pre>
               </div>
             ))}
           </div>
         </div>
 
         <div className={`${card} p-5`}>
-          <h3 className="text-sm font-semibold text-slate-900">Referensi masukan</h3>
+          <h3 className="text-sm font-semibold text-slate-900">
+            Referensi masukan
+          </h3>
           <ul className="mt-3 space-y-1.5 text-xs text-slate-600">
             {review.improvements.map((imp, idx) => (
               <li key={idx}>
@@ -183,7 +188,9 @@ function LeftColumn({
 
         <div className="rounded-2xl bg-[#EFECFA] p-5">
           <h3 className="text-sm font-semibold text-slate-900">Tujuan karya</h3>
-          <p className="mt-2 text-xs leading-relaxed text-slate-600">{goalText}</p>
+          <p className="mt-2 text-xs leading-relaxed text-slate-600">
+            {goalText}
+          </p>
         </div>
       </div>
     );
@@ -196,7 +203,10 @@ function LeftColumn({
       (isExample
         ? "Kota yang ramah bukan hanya soal jalan yang lebar. Ia memberi ruang bagi setiap orang untuk bergerak, beristirahat, dan bertemu tanpa merasa tersisih.\n\nSemua orang lebih nyaman berjalan kaki jika trotoarnya diperlebar. Karena itu, pemerintah harus memperlebar semua trotoar agar kota menjadi lebih ramah.\n\nRuang publik juga sangat penting sekali bagi warga. Taman adalah tempat bertemu. Taman juga adalah tempat beristirahat. Taman membuat warga merasa dekat.\n\nMerancang kota berarti memikirkan siapa yang belum mendapat tempat. Kota yang lebih ramah dimulai ketika kebutuhan mereka ikut menjadi dasar keputusan."
         : "");
-    const paragraphs = essayText.slice(0, 4000).split(/\n{2,}/).filter(Boolean);
+    const paragraphs = essayText
+      .slice(0, 4000)
+      .split(/\n{2,}/)
+      .filter(Boolean);
 
     return (
       <div className="space-y-5">
@@ -212,22 +222,27 @@ function LeftColumn({
             <div className="mt-5 space-y-4">
               {paragraphs.map((para, idx) => {
                 const matchedImpIdx = review.improvements.findIndex((imp) =>
-                  imp.location?.toLowerCase().includes(`paragraf ${idx + 1}`)
+                  imp.location?.toLowerCase().includes(`paragraf ${idx + 1}`),
                 );
                 return (
                   <div key={idx}>
                     <p className="text-xs font-semibold text-[#5044B8]">
                       Paragraf {idx + 1}
-                      {matchedImpIdx >= 0 ? ` ? Masukan ${matchedImpIdx + 1}` : ""}
+                      {matchedImpIdx >= 0
+                        ? ` ? Masukan ${matchedImpIdx + 1}`
+                        : ""}
                     </p>
-                    <p className="mt-1 text-sm leading-relaxed text-slate-700">{para}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-slate-700">
+                      {para}
+                    </p>
                   </div>
                 );
               })}
             </div>
           ) : (
             <p className="mt-5 rounded-xl bg-stone-50 p-4 text-sm leading-relaxed text-slate-600">
-              Isi dokumen sudah digunakan untuk review. Cuplikan teks belum tersedia di halaman ini.
+              Isi dokumen sudah digunakan untuk review. Cuplikan teks belum
+              tersedia di halaman ini.
             </p>
           )}
         </div>
@@ -239,12 +254,17 @@ function LeftColumn({
               ? "Dokumen PDF"
               : version.fileType === DOCX_MIME
                 ? "Dokumen Word"
-              : "Naskah teks"} ? {isPublic ? "Publik" : "Privat"}
+                : "Naskah teks"}{" "}
+          ? {isPublic ? "Publik" : "Privat"}
         </p>
 
         <div className="rounded-2xl bg-[#EFECFA] p-5">
-          <h3 className="text-sm font-semibold text-slate-900">Tujuan tulisan</h3>
-          <p className="mt-2 text-xs leading-relaxed text-slate-600">{goalText}</p>
+          <h3 className="text-sm font-semibold text-slate-900">
+            Tujuan tulisan
+          </h3>
+          <p className="mt-2 text-xs leading-relaxed text-slate-600">
+            {goalText}
+          </p>
         </div>
       </div>
     );
@@ -283,8 +303,7 @@ function LeftColumn({
               <div className="grid min-h-52 place-items-center rounded-xl bg-stone-50 p-6 text-center text-sm text-slate-600">
                 Memuat pratinjau gambar…
               </div>
-            ) :
-              (version.fileType === "application/pdf" ||
+            ) : (version.fileType === "application/pdf" ||
                 version.fileType === DOCX_MIME) &&
               version.textContent ? (
               <pre className="max-h-96 overflow-auto whitespace-pre-wrap rounded-xl bg-stone-50 p-5 text-sm leading-relaxed text-slate-700">
@@ -297,18 +316,22 @@ function LeftColumn({
                 Pratinjau gambar tidak tersedia untuk versi ini.
               </div>
             )}
-            {version.id.startsWith("sample-") && <span
-              aria-hidden="true"
-              className="absolute right-4 top-20 grid size-7 place-items-center rounded-full bg-[#5044B8] text-xs font-bold text-white shadow"
-            >
-              1
-            </span>}
-            {version.id.startsWith("sample-") && <span
-              aria-hidden="true"
-              className="absolute bottom-3 right-4 grid size-7 place-items-center rounded-full bg-[#5044B8] text-xs font-bold text-white shadow"
-            >
-              2
-            </span>}
+            {version.id.startsWith("sample-") && (
+              <span
+                aria-hidden="true"
+                className="absolute right-4 top-20 grid size-7 place-items-center rounded-full bg-[#5044B8] text-xs font-bold text-white shadow"
+              >
+                1
+              </span>
+            )}
+            {version.id.startsWith("sample-") && (
+              <span
+                aria-hidden="true"
+                className="absolute bottom-3 right-4 grid size-7 place-items-center rounded-full bg-[#5044B8] text-xs font-bold text-white shadow"
+              >
+                2
+              </span>
+            )}
           </div>
         </div>
         <p className="mt-2.5 text-xs text-slate-600">
@@ -320,12 +343,15 @@ function LeftColumn({
                 ? "Dokumen Word"
                 : version.fileType?.startsWith("image/")
                   ? "Gambar"
-                  : "Pratinjau karya"} ? {isPublic ? "Publik" : "Privat"}
+                  : "Pratinjau karya"}{" "}
+          ? {isPublic ? "Publik" : "Privat"}
         </p>
       </div>
 
       <div className={`${card} p-5`}>
-        <h3 className="text-sm font-semibold text-slate-900">Temukan area masukan</h3>
+        <h3 className="text-sm font-semibold text-slate-900">
+          Temukan area masukan
+        </h3>
         <ul className="mt-3.5 space-y-2.5 text-xs text-slate-700">
           {review.improvements.map((imp, idx) => (
             <li key={idx} className="flex items-start gap-2.5">
@@ -343,13 +369,19 @@ function LeftColumn({
 
       <div className="rounded-2xl bg-[#EFECFA] p-5">
         <h3 className="text-sm font-semibold text-slate-900">Tujuan karya</h3>
-        <p className="mt-2 text-xs leading-relaxed text-slate-600">{goalText}</p>
+        <p className="mt-2 text-xs leading-relaxed text-slate-600">
+          {goalText}
+        </p>
       </div>
     </div>
   );
 }
 
-export function ReviewResultView({ project, version, review }: ReviewResultViewProps) {
+export function ReviewResultView({
+  project,
+  version,
+  review,
+}: ReviewResultViewProps) {
   const { data: profile } = useProfile();
   const imagePreview = useVersionPreview(
     version.id,
@@ -381,7 +413,7 @@ export function ReviewResultView({ project, version, review }: ReviewResultViewP
   const { headline, body } = splitSummaryHeadline(review.summary);
 
   const toneText = profile?.critiqueTone
-    ? toneLabel[profile.critiqueTone] ?? "Nada ramah"
+    ? (toneLabel[profile.critiqueTone] ?? "Nada ramah")
     : "Nada ramah";
   const levelText = profile?.level ? levelLabel[profile.level] : "Level pemula";
 
@@ -405,10 +437,13 @@ export function ReviewResultView({ project, version, review }: ReviewResultViewP
   }
 
   return (
-    <div className="space-y-8 pb-10">
+    <div
+      data-theme="skillcoach"
+      className="min-w-0 space-y-7 pb-10 sm:space-y-8"
+    >
       {/* Breadcrumb & Top Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
+        <div className="min-w-0">
           <nav aria-label="Breadcrumb" className="text-xs text-slate-600">
             <Link to="/projects" className="hover:text-[#5044B8]">
               Proyek
@@ -418,13 +453,16 @@ export function ReviewResultView({ project, version, review }: ReviewResultViewP
               {projectTitle}
             </Link>
             <span className="mx-1.5">/</span>
-            <span className="text-slate-700">Review v{version.versionNumber}</span>
+            <span className="text-slate-700">
+              Review v{version.versionNumber}
+            </span>
           </nav>
 
           <p className="mt-5 text-[11px] font-bold uppercase tracking-[0.09em] text-[#5044B8]">
-            {kindUpper[kind]} · V{version.versionNumber} · {dateFull.toUpperCase()}
+            {kindUpper[kind]} · V{version.versionNumber} ·{" "}
+            {dateFull.toUpperCase()}
           </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-slate-900 sm:text-4xl">
+          <h1 className="mt-2 break-words text-3xl font-semibold tracking-[-0.03em] text-slate-900 sm:text-4xl">
             {projectTitle}
           </h1>
 
@@ -449,7 +487,7 @@ export function ReviewResultView({ project, version, review }: ReviewResultViewP
 
         <Link
           to={projectHref}
-          className="inline-flex shrink-0 items-center justify-center self-start rounded-lg bg-[#5044B8] px-5 py-3 text-sm font-semibold text-white hover:bg-[#403598]"
+          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center self-start rounded-xl bg-[#5044B8] px-5 py-3 text-sm font-semibold text-white hover:bg-[#403598] sm:w-auto"
         >
           Unggah revisi
         </Link>
@@ -471,7 +509,7 @@ export function ReviewResultView({ project, version, review }: ReviewResultViewP
         {/* Right Column */}
         <div className="space-y-8 lg:col-span-7">
           {/* 1. Catatan Mentor Kamu */}
-          <section className="rounded-2xl bg-[#EFECFA] p-6 sm:p-8">
+          <section className="rounded-2xl bg-[#EFECFA] p-5 sm:p-8">
             <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.09em] text-[#5044B8]">
               {kind === "UI" && <Sparkles className="size-3.5" />}
               CATATAN MENTOR KAMU
@@ -479,7 +517,11 @@ export function ReviewResultView({ project, version, review }: ReviewResultViewP
             <h2 className="mt-3 text-2xl font-semibold leading-snug tracking-[-0.02em] text-slate-900">
               {headline}
             </h2>
-            {body && <p className="mt-3 text-sm leading-relaxed text-slate-700">{body}</p>}
+            {body && (
+              <p className="mt-3 text-sm leading-relaxed text-slate-700">
+                {body}
+              </p>
+            )}
           </section>
 
           {/* 2. Skor & Perkembangan */}
@@ -487,14 +529,18 @@ export function ReviewResultView({ project, version, review }: ReviewResultViewP
             <h2 className="mb-4 text-xl font-semibold tracking-[-0.02em] text-slate-900">
               {hasComparison ? "Skor & perkembangan" : "Skor karyamu"}
             </h2>
-            <div className={`${card} p-6 sm:p-7`}>
+            <div className={`${card} p-4 sm:p-7`}>
               <div className="flex items-start justify-between">
                 <div>
                   <p className="text-4xl font-semibold tracking-[-0.03em] text-slate-900">
                     {avgScore.toFixed(1)}
-                    <span className="ml-1.5 text-sm font-normal text-slate-500">/ 10</span>
+                    <span className="ml-1.5 text-sm font-normal text-slate-500">
+                      / 10
+                    </span>
                   </p>
-                  <p className="mt-1 text-xs text-slate-500">Rata-rata kriteria</p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Rata-rata kriteria
+                  </p>
                 </div>
 
                 {hasComparison && avgDelta !== null ? (
@@ -511,10 +557,14 @@ export function ReviewResultView({ project, version, review }: ReviewResultViewP
                   const itemDelta = scoreDeltas[criterion];
                   return (
                     <div key={criterion}>
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-slate-800">{criterion}</span>
+                      <div className="flex items-start justify-between gap-3 text-xs">
+                        <span className="min-w-0 break-words font-medium text-slate-800">
+                          {criterion}
+                        </span>
                         <div className="flex items-center gap-2">
-                          <span className="font-semibold text-[#5044B8]">{val}/10</span>
+                          <span className="font-semibold text-[#5044B8]">
+                            {val}/10
+                          </span>
                           {hasComparison && typeof itemDelta === "number" && (
                             <DeltaBadge delta={itemDelta} />
                           )}
@@ -528,7 +578,8 @@ export function ReviewResultView({ project, version, review }: ReviewResultViewP
 
               {hasComparison && (
                 <p className="mt-5 border-t border-stone-100 pt-4 text-xs text-slate-600">
-                  Dibandingkan v{Math.max(1, version.versionNumber - 1)} · {dateFull}
+                  Dibandingkan v{Math.max(1, version.versionNumber - 1)} ·{" "}
+                  {dateFull}
                 </p>
               )}
             </div>
@@ -543,19 +594,26 @@ export function ReviewResultView({ project, version, review }: ReviewResultViewP
           {/* 3. Kekuatan */}
           <section>
             <h2 className="mb-4 text-xl font-semibold tracking-[-0.02em] text-slate-900">
-              {kind === "UI" ? "Yang sudah kamu lakukan dengan baik" : "Yang sudah kuat"}
+              {kind === "UI"
+                ? "Yang sudah kamu lakukan dengan baik"
+                : "Yang sudah kuat"}
             </h2>
             <div className="space-y-4">
               {review.strengths.map((item, idx) => {
-                const { headline: sTitle, body: sDesc } = splitSummaryHeadline(item);
+                const { headline: sTitle, body: sDesc } =
+                  splitSummaryHeadline(item);
                 return (
-                  <div key={idx} className={`${card} p-6`}>
+                  <div key={idx} className={`${card} p-4 sm:p-6`}>
                     <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-800">
                       ✓ Kekuatan {idx + 1}
                     </span>
-                    <h3 className="mt-3 text-base font-semibold text-slate-900">{sTitle}</h3>
+                    <h3 className="mt-3 text-base font-semibold text-slate-900">
+                      {sTitle}
+                    </h3>
                     {sDesc && (
-                      <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{sDesc}</p>
+                      <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                        {sDesc}
+                      </p>
                     )}
                   </div>
                 );
@@ -566,11 +624,14 @@ export function ReviewResultView({ project, version, review }: ReviewResultViewP
           {/* 4. Prioritas Perbaikan */}
           <section>
             <h2 className="text-xl font-semibold tracking-[-0.02em] text-slate-900">
-              {kind === "UI" ? "Ruang untuk versi berikutnya" : "Prioritas perbaikan"}
+              {kind === "UI"
+                ? "Ruang untuk versi berikutnya"
+                : "Prioritas perbaikan"}
             </h2>
             {kind === "UI" && (
               <p className="mt-1 text-sm text-slate-600">
-                Fokus pada dua detail ini dulu. Kamu tidak perlu mengubah semuanya sekaligus.
+                Fokus pada dua detail ini dulu. Kamu tidak perlu mengubah
+                semuanya sekaligus.
               </p>
             )}
 
@@ -604,13 +665,19 @@ export function ReviewResultView({ project, version, review }: ReviewResultViewP
                             {imp.title}
                           </h3>
                           {imp.location && (
-                            <p className="mt-1 text-xs text-slate-500">{imp.location}</p>
+                            <p className="mt-1 text-xs text-slate-500">
+                              {imp.location}
+                            </p>
                           )}
 
                           <div className="mt-5 space-y-4 text-sm">
                             <div>
-                              <p className="text-xs font-semibold text-[#5044B8]">Masalah</p>
-                              <p className="mt-1 leading-relaxed text-slate-700">{imp.problem}</p>
+                              <p className="text-xs font-semibold text-[#5044B8]">
+                                Masalah
+                              </p>
+                              <p className="mt-1 leading-relaxed text-slate-700">
+                                {imp.problem}
+                              </p>
                             </div>
                             <div>
                               <p className="text-xs font-semibold text-[#5044B8]">
@@ -641,10 +708,12 @@ export function ReviewResultView({ project, version, review }: ReviewResultViewP
                               {idx + 1}
                             </span>
                             <div>
-                              <p className="text-sm font-semibold text-slate-900">{imp.title}</p>
+                              <p className="text-sm font-semibold text-slate-900">
+                                {imp.title}
+                              </p>
                               <p className="mt-0.5 text-xs text-slate-500">
-                                {imp.location ? `${imp.location} · ` : ""}Masalah / Mengapa
-                                penting / Contoh perbaikan
+                                {imp.location ? `${imp.location} · ` : ""}
+                                Masalah / Mengapa penting / Contoh perbaikan
                               </p>
                             </div>
                           </div>
@@ -662,17 +731,21 @@ export function ReviewResultView({ project, version, review }: ReviewResultViewP
                             type="button"
                             onClick={() =>
                               handleCopyCode(
-                                `const title = req.body.title;\nif (typeof title !== "string" || !title.trim()) {\n  return res.status(400).json({ error: "Judul wajib diisi" });\n}\nconst task = {\n  id: crypto.randomUUID(),\n  title: title.trim()\n};\ntasks.push(task);\nres.status(201).json(task);`
+                                `const title = req.body.title;\nif (typeof title !== "string" || !title.trim()) {\n  return res.status(400).json({ error: "Judul wajib diisi" });\n}\nconst task = {\n  id: crypto.randomUUID(),\n  title: title.trim()\n};\ntasks.push(task);\nres.status(201).json(task);`,
                               )
                             }
                             className="inline-flex items-center gap-1 rounded px-2 py-1 text-slate-300 hover:bg-white/10"
                           >
-                            {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+                            {copied ? (
+                              <Check className="size-3.5" />
+                            ) : (
+                              <Copy className="size-3.5" />
+                            )}
                             {copied ? "Tersalin" : "Salin"}
                           </button>
                         </div>
                         <pre className="overflow-x-auto font-mono text-xs leading-relaxed text-slate-100">
-{`const title = req.body.title;
+                          {`const title = req.body.title;
 if (typeof title !== "string"
     || !title.trim()) {
   return res.status(400).json({
@@ -696,13 +769,14 @@ res.status(201).json(task);`}
                           CONTOH PENULISAN ULANG · PARAGRAF 3
                         </p>
                         <p className="mt-3 text-sm leading-relaxed text-slate-800">
-                          “Taman memberi warga ruang untuk bertemu dan beristirahat. Ketika mudah
-                          diakses dan nyaman digunakan, ruang ini membuka kesempatan interaksi yang
+                          “Taman memberi warga ruang untuk bertemu dan
+                          beristirahat. Ketika mudah diakses dan nyaman
+                          digunakan, ruang ini membuka kesempatan interaksi yang
                           lebih dekat.”
                         </p>
                         <p className="mt-3 text-xs text-slate-500">
-                          Contoh redaksi, bukan temuan penelitian. Cocokkan kembali dengan maksud
-                          tulisan kamu.
+                          Contoh redaksi, bukan temuan penelitian. Cocokkan
+                          kembali dengan maksud tulisan kamu.
                         </p>
                       </div>
                     )}
@@ -734,7 +808,9 @@ res.status(201).json(task);`}
                     >
                       {badge.label}
                     </span>
-                    <p className="mt-3 text-sm font-semibold text-slate-900">{stepText}</p>
+                    <p className="mt-3 text-sm font-semibold text-slate-900">
+                      {stepText}
+                    </p>
                   </div>
                 );
               })}
@@ -743,7 +819,9 @@ res.status(201).json(task);`}
 
           {/* 6. Review ini berguna? */}
           <section className={`${card} p-6`}>
-            <h3 className="text-sm font-semibold text-slate-900">Review ini berguna?</h3>
+            <h3 className="text-sm font-semibold text-slate-900">
+              Review ini berguna?
+            </h3>
             <div className="mt-3.5 flex flex-wrap gap-3">
               <button
                 type="button"
@@ -781,7 +859,8 @@ res.status(201).json(task);`}
               Siap merevisi? Unggah versi berikutnya.
             </h2>
             <p className="mt-2 text-sm text-slate-600">
-              Terapkan satu perbaikan dulu. Progres tumbuh dari langkah kecil yang kamu ulang.
+              Terapkan satu perbaikan dulu. Progres tumbuh dari langkah kecil
+              yang kamu ulang.
             </p>
             <Link
               to={projectHref}
@@ -792,8 +871,8 @@ res.status(201).json(task);`}
           </section>
 
           <p className="text-xs text-slate-500">
-            Review dibuat oleh AI dan bisa keliru. Gunakan sebagai bahan pertimbangan, bukan
-            keputusan akhir.
+            Review dibuat oleh AI dan bisa keliru. Gunakan sebagai bahan
+            pertimbangan, bukan keputusan akhir.
           </p>
         </div>
       </div>

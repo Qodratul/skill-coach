@@ -1,17 +1,31 @@
 import type { Express } from "express";
 import { Router } from "express";
-import { guard, handle, body } from "../../app.js";
+import { guard, handle, body, prisma } from "../../app.js";
 import { getOrCreateMonthlyQuota } from "./user.service.js";
 import {
   getProfileController,
   updateProfileController,
   createUploadUrlController,
+  deleteAccountController,
+  exportAccountController,
 } from "./users.controller.js";
 import { z } from "zod";
 import { SkillField, CritiqueTone } from "@prisma/client";
 
 export function registerRoutes(app: Express) {
   const router = Router();
+  router.get("/me/export", guard, handle(exportAccountController));
+  router.delete(
+    "/me",
+    guard,
+    body(
+      z.discriminatedUnion("method", [
+        z.object({ method: z.literal("password"), password: z.string().min(1).max(128) }),
+        z.object({ method: z.literal("google"), credential: z.string().min(1).max(10000) }),
+      ]),
+    ),
+    handle(deleteAccountController),
+  );
   router.get("/me", guard, handle(getProfileController));
   router.patch(
     "/me",
@@ -20,7 +34,7 @@ export function registerRoutes(app: Express) {
       z.object({
         displayName: z.string().min(1).max(100).optional(),
         skillField: z.nativeEnum(SkillField).nullable().optional(),
-        level: z.string().max(50).nullable().optional(),
+        level: z.enum(["BEGINNER", "INTERMEDIATE", "ADVANCED"]).nullable().optional(),
         critiqueTone: z.nativeEnum(CritiqueTone).optional(),
       }),
     ),
@@ -30,11 +44,18 @@ export function registerRoutes(app: Express) {
     "/me/quota",
     guard,
     handle(async (req, res) => {
-      const quota = await getOrCreateMonthlyQuota(req.user.id);
+      const [quota, user] = await Promise.all([
+        getOrCreateMonthlyQuota(req.user.id),
+        prisma.user.findUniqueOrThrow({
+          where: { id: req.user.id },
+          select: { purchasedReviewCredits: true },
+        }),
+      ]);
       res.locals.ok({
         used: quota.usedCount,
         limit: quota.limitCount,
         remaining: Math.max(0, quota.limitCount - quota.usedCount),
+        purchasedCredits: user.purchasedReviewCredits,
         resetAt: new Date(
           new Date().getFullYear(),
           new Date().getMonth() + 1,
