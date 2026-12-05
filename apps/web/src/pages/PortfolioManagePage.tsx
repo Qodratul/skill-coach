@@ -1,8 +1,16 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Check, Code2, NotebookPen, ShieldCheck } from "lucide-react";
+import {
+  ArrowUpRight,
+  Check,
+  Code2,
+  NotebookPen,
+  ShieldCheck,
+} from "lucide-react";
 import { useProfile, useProjects, useUpdateProject } from "../api";
 import { CoffeePreview, card } from "../components/landing/shared";
+import { Button } from "../components/ui/button";
+import { Card } from "../components/ui/card";
 import { kindMeta, toItem, type Item } from "./DashboardPage";
 
 export default function PortfolioManagePage() {
@@ -23,7 +31,9 @@ export default function PortfolioManagePage() {
     .slice(0, 2)
     .toUpperCase();
 
-  const real = (projectsQuery.data?.pages.flatMap((p) => p.items) ?? []).map(toItem);
+  const real = (projectsQuery.data?.pages.flatMap((p) => p.items) ?? []).map(
+    toItem,
+  );
   const items: Item[] = real;
 
   const isItemPublic = (item: Item) =>
@@ -48,14 +58,18 @@ export default function PortfolioManagePage() {
             delete updated[item.id];
             return updated;
           });
-          setVisibilityBanner("Perubahan visibilitas gagal disimpan. Coba lagi.");
+          setVisibilityBanner(
+            "Perubahan visibilitas gagal disimpan. Coba lagi.",
+          );
         },
       },
     );
   }
 
   function handleCopyLink() {
-    void navigator.clipboard?.writeText(`${window.location.origin}/p/${username}`);
+    void navigator.clipboard?.writeText(
+      `${window.location.origin}/p/${username}`,
+    );
     setCopiedBanner(true);
     setTimeout(() => setCopiedBanner(false), 3500);
   }
@@ -77,7 +91,7 @@ export default function PortfolioManagePage() {
   }
 
   return (
-    <div className="space-y-8 pb-10">
+    <div data-theme="skillcoach" className="space-y-7 pb-10 sm:space-y-8">
       {/* Header */}
       <div>
         <p className="text-[11px] font-bold uppercase tracking-[0.09em] text-[#5044B8]">
@@ -87,8 +101,8 @@ export default function PortfolioManagePage() {
           Kelola portofolio
         </h1>
         <p className="mt-2 text-sm text-slate-600">
-          Pilih proyek yang boleh dilihat publik. Perubahan visibilitas hanya berlaku pada proyek
-          yang kamu pilih.
+          Pilih proyek yang boleh dilihat publik. Perubahan visibilitas hanya
+          berlaku pada proyek yang kamu pilih.
         </p>
 
         {copiedBanner && (
@@ -106,27 +120,28 @@ export default function PortfolioManagePage() {
         <div>
           <p className="text-sm font-semibold text-slate-900">/p/{username}</p>
           <p className="mt-1 text-xs text-slate-600">
-            {publicItems.length} proyek publik · {privateCount} proyek privat · Email tidak
-            ditampilkan
+            {publicItems.length} proyek publik · {privateCount} proyek privat ·
+            Email tidak ditampilkan
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2.5">
-          <button
+          <Button
             type="button"
+            variant="outline"
+            className="min-h-11 flex-1 rounded-xl sm:flex-none"
             onClick={handleCopyLink}
-            className="rounded-lg border border-stone-200 bg-white px-4 py-2.5 text-xs font-semibold text-[#5044B8] hover:bg-indigo-50"
           >
             Salin link
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            className="min-h-11 flex-1 rounded-xl sm:flex-none"
             onClick={handleShare}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#5044B8] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#403598]"
           >
             Bagikan
             <ArrowUpRight className="size-3.5" />
-          </button>
+          </Button>
         </div>
       </section>
 
@@ -141,13 +156,17 @@ export default function PortfolioManagePage() {
           {items.map((item) => {
             const isPub = isItemPublic(item);
             return (
-              <div key={item.id} className={`${card} p-6`}>
+              <Card key={item.id} className="p-4 sm:p-6">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <h3 className="text-base font-semibold text-slate-900">{item.title}</h3>
+                    <h3 className="text-base font-semibold text-slate-900">
+                      {item.title}
+                    </h3>
                     <p className="mt-1 text-xs text-slate-500">
                       {kindMeta[item.kind].label} · v{item.versionNo} ·{" "}
-                      {item.score !== null ? `${item.score.toFixed(1)} / 10` : "Belum dinilai"}
+                      {item.score !== null
+                        ? `${item.score.toFixed(1)} / 10`
+                        : "Belum dinilai"}
                     </p>
                   </div>
 
@@ -158,13 +177,13 @@ export default function PortfolioManagePage() {
                     aria-checked={isPub}
                     aria-label={`Tampilkan ${item.title} di portofolio publik`}
                     onClick={() => handleToggle(item)}
-                    className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full p-1 transition-colors ${
+                    className={`relative inline-flex h-8 w-14 shrink-0 cursor-pointer items-center rounded-full p-1 transition-colors ${
                       isPub ? "bg-[#5044B8]" : "bg-stone-200"
                     }`}
                   >
                     <span
-                      className={`inline-block size-5 rounded-full bg-white shadow transition-transform ${
-                        isPub ? "translate-x-5" : "translate-x-0"
+                      className={`inline-block size-6 rounded-full bg-white shadow transition-transform ${
+                        isPub ? "translate-x-6" : "translate-x-0"
                       }`}
                     />
                   </button>
@@ -189,19 +208,22 @@ export default function PortfolioManagePage() {
                     ? "Karya, versi, dan bukti progres dapat dilihat melalui tautan publik."
                     : "Nyalakan visibilitas untuk memasukkan proyek ini ke portofolio publik."}
                 </p>
-              </div>
+              </Card>
             );
           })}
 
           {/* Security Reminder Card */}
-          <div className={`${card} p-6`}>
+          <Card className="p-5 sm:p-6">
             <ShieldCheck className="size-5 text-[#5044B8]" strokeWidth={1.75} />
-            <h3 className="mt-3 text-sm font-semibold text-slate-900">Periksa sebelum berbagi</h3>
+            <h3 className="mt-3 text-sm font-semibold text-slate-900">
+              Periksa sebelum berbagi
+            </h3>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-              Pastikan file karya tidak memuat informasi pribadi, data klien, atau materi yang
-              tidak boleh kamu bagikan. Proyek privat tidak akan muncul pada pratinjau publik.
+              Pastikan file karya tidak memuat informasi pribadi, data klien,
+              atau materi yang tidak boleh kamu bagikan. Proyek privat tidak
+              akan muncul pada pratinjau publik.
             </p>
-          </div>
+          </Card>
 
           {visibilityBanner && (
             <div className="flex items-center gap-2.5 rounded-xl border border-green-200 bg-green-50/80 px-4 py-3 text-xs font-medium text-green-900">
@@ -233,22 +255,23 @@ export default function PortfolioManagePage() {
               {displayName}
             </h3>
             <p className="mt-2 text-xs leading-relaxed text-slate-600">
-              Mahasiswa DKV. Belajar merancang pengalaman digital yang jelas dan hangat.
+              Mahasiswa DKV. Belajar merancang pengalaman digital yang jelas dan
+              hangat.
             </p>
 
             {publicItems.length > 0 ? (
               <div className="mt-4 space-y-4">
                 <div className="flex flex-wrap gap-1.5">
-                  {Array.from(new Set(publicItems.map((p) => kindMeta[p.kind].label))).map(
-                    (lbl) => (
-                      <span
-                        key={lbl}
-                        className="rounded-full bg-stone-200/70 px-3 py-1 text-[11px] font-medium text-slate-700"
-                      >
-                        {lbl}
-                      </span>
-                    )
-                  )}
+                  {Array.from(
+                    new Set(publicItems.map((p) => kindMeta[p.kind].label)),
+                  ).map((lbl) => (
+                    <span
+                      key={lbl}
+                      className="rounded-full bg-stone-200/70 px-3 py-1 text-[11px] font-medium text-slate-700"
+                    >
+                      {lbl}
+                    </span>
+                  ))}
                 </div>
 
                 {publicItems.slice(0, 1).map((featured) => (
@@ -264,8 +287,8 @@ export default function PortfolioManagePage() {
                       <div className="rounded-xl bg-[#FFF1E5] p-4 text-slate-800">
                         <NotebookPen className="mb-2 size-4 text-[#5044B8]" />
                         <p className="text-xs leading-relaxed">
-                          Kota yang ramah memberi ruang bagi setiap orang untuk bergerak dan
-                          bertemu.
+                          Kota yang ramah memberi ruang bagi setiap orang untuk
+                          bergerak dan bertemu.
                         </p>
                       </div>
                     ) : (
@@ -273,7 +296,9 @@ export default function PortfolioManagePage() {
                     )}
 
                     <div>
-                      <h4 className="text-base font-semibold text-slate-900">{featured.title}</h4>
+                      <h4 className="text-base font-semibold text-slate-900">
+                        {featured.title}
+                      </h4>
                       <p className="mt-1 text-xs font-medium text-green-800">
                         {featured.versions} versi ·{" "}
                         {featured.delta !== null && featured.score !== null
@@ -290,22 +315,24 @@ export default function PortfolioManagePage() {
               </div>
             ) : (
               <div className="mt-5 rounded-xl bg-stone-50 p-4 text-xs leading-relaxed text-slate-600">
-                Belum ada proyek yang diatur menjadi publik. Nyalakan salah satu proyek di sebelah
-                kiri untuk menampilkannya di halaman portofolio.
+                Belum ada proyek yang diatur menjadi publik. Nyalakan salah satu
+                proyek di sebelah kiri untuk menampilkannya di halaman
+                portofolio.
               </div>
             )}
           </div>
 
           <Link
             to={`/p/${username}`}
-            className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-white px-4 py-3 text-xs font-semibold text-[#5044B8] hover:bg-indigo-50"
+            className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm font-semibold text-[#5044B8] hover:bg-indigo-50"
           >
             Buka portofolio publik
             <ArrowUpRight className="size-3.5" />
           </Link>
 
           <p className="text-[11px] leading-relaxed text-slate-500">
-            Berbagi menggunakan link publik yang sama. Proyek privat dan email tidak ikut terbagi.
+            Berbagi menggunakan link publik yang sama. Proyek privat dan email
+            tidak ikut terbagi.
           </p>
         </aside>
       </div>

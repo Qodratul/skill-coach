@@ -30,7 +30,11 @@ const avgScores = (scores: Record<string, number>) => {
 
 const sampleCompareData: Record<
   string,
-  { project: Project; versions: ComparableVersion[]; sampleKind: "ui" | "code" | "essay" }
+  {
+    project: Project;
+    versions: ComparableVersion[];
+    sampleKind: "ui" | "code" | "essay";
+  }
 > = {
   "sample-ui": {
     sampleKind: "ui",
@@ -38,7 +42,8 @@ const sampleCompareData: Record<
       id: "sample-ui",
       userId: "",
       title: "Landing page toko kopi",
-      description: "Membantu pengunjung menemukan menu dan suasana kedai kopi lokal.",
+      description:
+        "Membantu pengunjung menemukan menu dan suasana kedai kopi lokal.",
       goal: "Membantu pengunjung menemukan menu dan suasana kedai kopi lokal.",
       skillType: "UI",
       visibility: "PUBLIC",
@@ -49,7 +54,8 @@ const sampleCompareData: Record<
         id: "sample-v1-ui",
         versionNumber: 1,
         createdAt: "2026-11-04T08:00:00.000Z",
-        caption: "CTA “Klik di sini” masih umum. Kontras dan hierarki visual belum mendukung fokus utama.",
+        caption:
+          "CTA “Klik di sini” masih umum. Kontras dan hierarki visual belum mendukung fokus utama.",
         textContent: null,
         scores: {
           "Hierarki visual": 6,
@@ -57,14 +63,17 @@ const sampleCompareData: Record<
           Aksesibilitas: 5,
           "Kejelasan CTA": 6,
         },
-        strengths: ["Identitas visual kedai kopi sudah terasa hangat dan ramah."],
+        strengths: [
+          "Identitas visual kedai kopi sudah terasa hangat dan ramah.",
+        ],
         nextFocus: "Perjelas ukuran judul utama dan kontras tombol CTA.",
       },
       {
         id: "sample-v2-ui",
         versionNumber: 2,
         createdAt: "2026-11-06T08:00:00.000Z",
-        caption: "CTA “Lihat menu kopi” lebih spesifik. Teks lebih terbaca dan judul menjadi titik fokus.",
+        caption:
+          "CTA “Lihat menu kopi” lebih spesifik. Teks lebih terbaca dan judul menjadi titik fokus.",
         textContent: null,
         scores: {
           "Hierarki visual": 8,
@@ -97,7 +106,8 @@ const sampleCompareData: Record<
         id: "sample-v1-code",
         versionNumber: 1,
         createdAt: "2026-11-05T08:00:00.000Z",
-        caption: "Endpoint dasar berfungsi, namun belum ada validasi judul kosong dan ID memakai panjang array.",
+        caption:
+          "Endpoint dasar berfungsi, namun belum ada validasi judul kosong dan ID memakai panjang array.",
         textContent: `app.post("/tasks", (req, res) => {\n  const task = {\n    id: tasks.length + 1,\n    title: req.body.title\n  };\n  tasks.push(task);\n  res.json(task);\n});`,
         scores: {
           "Kebenaran logika": 7,
@@ -106,13 +116,15 @@ const sampleCompareData: Record<
           "Struktur kode": 6,
         },
         strengths: ["Pemisahan POST /tasks dan GET /tasks sudah jelas."],
-        nextFocus: "Tambahkan validasi tipe & string kosong serta gunakan UUID.",
+        nextFocus:
+          "Tambahkan validasi tipe & string kosong serta gunakan UUID.",
       },
       {
         id: "sample-v2-code",
         versionNumber: 2,
         createdAt: "2026-11-07T08:00:00.000Z",
-        caption: "Validasi input 400 Bad Request ditambahkan dan ID memakai crypto.randomUUID().",
+        caption:
+          "Validasi input 400 Bad Request ditambahkan dan ID memakai crypto.randomUUID().",
         textContent: `app.post("/tasks", (req, res) => {\n  const title = req.body.title;\n  if (typeof title !== "string" || !title.trim()) {\n    return res.status(400).json({ error: "Judul wajib diisi" });\n  }\n  const task = { id: crypto.randomUUID(), title: title.trim() };\n  tasks.push(task);\n  res.status(201).json(task);\n});`,
         scores: {
           "Kebenaran logika": 8,
@@ -120,8 +132,11 @@ const sampleCompareData: Record<
           "Penanganan error": 8,
           "Struktur kode": 8,
         },
-        strengths: ["Validasi input dan kode status HTTP 201/400 sudah sesuai standar REST."],
-        nextFocus: "Pisahkan handler route ke controller terpisah agar mudah diuji.",
+        strengths: [
+          "Validasi input dan kode status HTTP 201/400 sudah sesuai standar REST.",
+        ],
+        nextFocus:
+          "Pisahkan handler route ke controller terpisah agar mudah diuji.",
       },
     ],
   },
@@ -131,7 +146,8 @@ const sampleCompareData: Record<
       id: "sample-essay",
       userId: "",
       title: "Esai: Kota yang lebih ramah",
-      description: "Esai opini tentang kota yang inklusif untuk majalah kampus.",
+      description:
+        "Esai opini tentang kota yang inklusif untuk majalah kampus.",
       goal: "Esai opini tentang kota yang inklusif untuk majalah kampus.",
       skillType: "ESSAY",
       visibility: "PRIVATE",
@@ -142,7 +158,8 @@ const sampleCompareData: Record<
         id: "sample-v1-essay",
         versionNumber: 1,
         createdAt: "2026-11-05T08:00:00.000Z",
-        caption: "Pembuka dan penutup sudah kuat, namun klaim paragraf 2 masih terlalu luas.",
+        caption:
+          "Pembuka dan penutup sudah kuat, namun klaim paragraf 2 masih terlalu luas.",
         textContent:
           "Semua orang lebih nyaman berjalan kaki jika trotoarnya diperlebar. Karena itu, pemerintah harus memperlebar semua trotoar agar kota menjadi lebih ramah.",
         scores: {
@@ -158,7 +175,8 @@ const sampleCompareData: Record<
         id: "sample-v2-essay",
         versionNumber: 2,
         createdAt: "2026-11-07T08:00:00.000Z",
-        caption: "Klaim lebih terukur dengan konteks aksesibilitas pejalan kaki dan pengguna kursi roda.",
+        caption:
+          "Klaim lebih terukur dengan konteks aksesibilitas pejalan kaki dan pengguna kursi roda.",
         textContent:
           "Trotoar yang cukup lebar dan bebas hambatan membantu pejalan kaki, termasuk pengguna kursi roda, bergerak lebih leluasa di ruang kota.",
         scores: {
@@ -167,8 +185,11 @@ const sampleCompareData: Record<
           "Bukti pendukung": 7,
           "Gaya bahasa": 9,
         },
-        strengths: ["Klaim lebih terukur dan kalimat antarparagraf mengalir mulus."],
-        nextFocus: "Sertakan satu contoh data atau studi kasus tata kota lokal.",
+        strengths: [
+          "Klaim lebih terukur dan kalimat antarparagraf mengalir mulus.",
+        ],
+        nextFocus:
+          "Sertakan satu contoh data atau studi kasus tata kota lokal.",
       },
     ],
   },
@@ -271,14 +292,18 @@ export default function CompareVersionsPage() {
     return (
       <div className="rounded-2xl border border-stone-200 bg-white p-8 text-sm text-slate-600">
         Belum ada cukup versi untuk dibandingkan.{" "}
-        <Link to={`/projects/${id}`} className="font-semibold text-[#5044B8] hover:underline">
+        <Link
+          to={`/projects/${id}`}
+          className="font-semibold text-[#5044B8] hover:underline"
+        >
           Kembali ke proyek
         </Link>
       </div>
     );
   }
 
-  const vInitial = versions.find((v) => v.versionNumber === leftNo) ?? versions[0];
+  const vInitial =
+    versions.find((v) => v.versionNumber === leftNo) ?? versions[0];
   const vCompare =
     versions.find((v) => v.versionNumber === rightNo) ??
     versions[versions.length - 1];
@@ -288,7 +313,7 @@ export default function CompareVersionsPage() {
   const avgDelta = scoreCompare - scoreInitial;
 
   const criteria = Array.from(
-    new Set([...Object.keys(vInitial.scores), ...Object.keys(vCompare.scores)])
+    new Set([...Object.keys(vInitial.scores), ...Object.keys(vCompare.scores)]),
   );
 
   // Cari perubahan terbesar
@@ -310,7 +335,10 @@ export default function CompareVersionsPage() {
     : `/projects/${project.id}/versions/${vCompare.id}`;
 
   return (
-    <div className="space-y-8 pb-10">
+    <div
+      data-theme="skillcoach"
+      className="min-w-0 space-y-7 pb-10 sm:space-y-8"
+    >
       {/* Breadcrumb & Header */}
       <div>
         <nav aria-label="Breadcrumb" className="text-xs text-slate-600">
@@ -332,8 +360,8 @@ export default function CompareVersionsPage() {
           Dua versi. Keputusan yang lebih matang.
         </h1>
         <p className="mt-2.5 text-sm text-slate-600">
-          Bandingkan hasil dan penilaian dari proyek yang sama. Lihat apa yang berubah dan mengapa
-          itu berarti.
+          Bandingkan hasil dan penilaian dari proyek yang sama. Lihat apa yang
+          berubah dan mengapa itu berarti.
         </p>
       </div>
 
@@ -341,7 +369,9 @@ export default function CompareVersionsPage() {
       <section className={`${card} p-6`}>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
-            <span className="mb-2 block text-xs font-semibold text-slate-900">Versi awal</span>
+            <span className="mb-2 block text-xs font-semibold text-slate-900">
+              Versi awal
+            </span>
             <span className="relative block">
               <select
                 value={vInitial.versionNumber}
@@ -390,7 +420,9 @@ export default function CompareVersionsPage() {
             </span>
             <p className="text-xl font-semibold text-slate-700">
               {scoreInitial.toFixed(1)}
-              <span className="ml-1 text-xs font-normal text-slate-500">/ 10</span>
+              <span className="ml-1 text-xs font-normal text-slate-500">
+                / 10
+              </span>
             </p>
           </div>
           <VersionArtifact
@@ -398,7 +430,9 @@ export default function CompareVersionsPage() {
             version={vInitial}
             isBefore={vInitial.versionNumber < vCompare.versionNumber}
           />
-          <p className="mt-3 text-xs leading-relaxed text-slate-600">{vInitial.caption}</p>
+          <p className="mt-3 text-xs leading-relaxed text-slate-600">
+            {vInitial.caption}
+          </p>
         </div>
 
         {/* Sesudah */}
@@ -409,11 +443,19 @@ export default function CompareVersionsPage() {
             </span>
             <p className="text-xl font-semibold text-[#5044B8]">
               {scoreCompare.toFixed(1)}
-              <span className="ml-1 text-xs font-normal text-slate-500">/ 10</span>
+              <span className="ml-1 text-xs font-normal text-slate-500">
+                / 10
+              </span>
             </p>
           </div>
-          <VersionArtifact skillType={project.skillType} version={vCompare} isBefore={false} />
-          <p className="mt-3 text-xs leading-relaxed text-slate-600">{vCompare.caption}</p>
+          <VersionArtifact
+            skillType={project.skillType}
+            version={vCompare}
+            isBefore={false}
+          />
+          <p className="mt-3 text-xs leading-relaxed text-slate-600">
+            {vCompare.caption}
+          </p>
         </div>
       </section>
 
@@ -439,9 +481,10 @@ export default function CompareVersionsPage() {
           Perubahan terbesarmu ada pada {biggestCriterion.toLowerCase()}.
         </h2>
         <p className="mt-2.5 max-w-3xl text-sm leading-relaxed text-slate-600">
-          Skor {biggestCriterion.toLowerCase()} berubah dari {beforeVal} ke {afterVal}. Teks yang
-          lebih kontras dan pola visual yang lebih konsisten membuat informasi lebih mudah dibaca.
-          Ini adalah penilaian AI atas karya, bukan hasil uji pengguna.
+          Skor {biggestCriterion.toLowerCase()} berubah dari {beforeVal} ke{" "}
+          {afterVal}. Teks yang lebih kontras dan pola visual yang lebih
+          konsisten membuat informasi lebih mudah dibaca. Ini adalah penilaian
+          AI atas karya, bukan hasil uji pengguna.
         </p>
       </section>
 
@@ -451,7 +494,7 @@ export default function CompareVersionsPage() {
           Perbandingan per kriteria
         </h2>
 
-        <div className="mt-5 overflow-x-auto">
+        <div className="mt-5 overflow-x-auto rounded-xl border border-stone-200">
           <table className="w-full min-w-[420px] border-collapse text-left">
             <thead>
               <tr className="border-b border-stone-200 text-[10px] font-bold uppercase tracking-wider text-slate-500">
@@ -470,7 +513,9 @@ export default function CompareVersionsPage() {
                   <tr key={c}>
                     <td className="py-4 font-semibold text-slate-900">{c}</td>
                     <td className="py-4 text-right text-slate-500">{s1}</td>
-                    <td className="py-4 text-right font-semibold text-slate-900">{s2}</td>
+                    <td className="py-4 text-right font-semibold text-slate-900">
+                      {s2}
+                    </td>
                     <td className="py-4 text-right text-xs font-semibold">
                       {diff > 0 ? (
                         <span className="text-green-800">▲ naik +{diff}</span>
@@ -488,8 +533,8 @@ export default function CompareVersionsPage() {
         </div>
 
         <p className="mt-5 text-xs text-slate-500">
-          Skala 1–10 · ▲ naik / ▼ turun / • tetap. Perubahan selalu ditulis dengan angka, bukan
-          warna saja.
+          Skala 1–10 · ▲ naik / ▼ turun / • tetap. Perubahan selalu ditulis
+          dengan angka, bukan warna saja.
         </p>
       </section>
 
@@ -506,8 +551,12 @@ export default function CompareVersionsPage() {
         </div>
 
         <div className={`${card} p-6`}>
-          <h3 className="text-base font-semibold text-slate-900">Fokus versi selanjutnya</h3>
-          <p className="mt-2.5 text-sm leading-relaxed text-slate-600">{vCompare.nextFocus}</p>
+          <h3 className="text-base font-semibold text-slate-900">
+            Fokus versi selanjutnya
+          </h3>
+          <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
+            {vCompare.nextFocus}
+          </p>
         </div>
       </section>
 

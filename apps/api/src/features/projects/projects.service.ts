@@ -1,5 +1,6 @@
 import { prisma } from "../../app.js";
 import type { Prisma } from "@prisma/client";
+import { deleteStorageObjects } from "../../utils/storage.js";
 
 export function createProject(
   userId: string,
@@ -59,8 +60,25 @@ export async function updateProject(
 }
 
 export async function deleteProject(projectId: string, userId: string) {
-  const result = await prisma.project.deleteMany({
+  const project = await prisma.project.findFirst({
     where: { id: projectId, userId },
+    select: { versions: { select: { status: true, fileKey: true } } },
   });
+  if (!project) return false;
+  if (project.versions.some(({ status }) => status === "QUEUED" || status === "PROCESSING")) {
+    throw Object.assign(Error("Tunggu sampai review proyek selesai sebelum menghapus proyek."), {
+      status: 409,
+      code: "REVIEW_IN_PROGRESS",
+    });
+  }
+  const keys = project.versions.flatMap(({ fileKey }) => fileKey ? [fileKey] : []);
+  if (keys.some((key) => !key.startsWith(`${userId}/`))) {
+    throw Object.assign(Error("Referensi file proyek tidak valid."), {
+      status: 409,
+      code: "INVALID_FILE_REFERENCE",
+    });
+  }
+  await deleteStorageObjects(keys);
+  const result = await prisma.project.deleteMany({ where: { id: projectId, userId } });
   return result.count > 0;
 }

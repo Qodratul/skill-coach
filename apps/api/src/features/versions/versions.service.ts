@@ -3,11 +3,17 @@ import { GetObjectCommand, HeadObjectCommand, S3Client } from "@aws-sdk/client-s
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { PDFParse } from "pdf-parse";
 import { env } from "../../config.js";
+import {
+  releaseReviewCredit,
+  reserveReviewCredit,
+  type QuotaCreditSource,
+} from "../billing/quota-credits.service.js";
 
 const fail = (message: string, status: number, code: string, details?: unknown) =>
   Object.assign(Error(message), { status, code, details });
 const periodKey = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-01`;
+const MAX_MANUAL_RETRIES = 2;
 
 export async function createVersion(
   userId: string,
@@ -22,37 +28,22 @@ export async function createVersion(
   const periodStart = new Date();
   periodStart.setDate(1);
   periodStart.setHours(0, 0, 0, 0);
-  const quotaWhere = { userId_periodStart: { userId, periodStart } };
-  const version = await prisma.$transaction(async (tx) => {
-    const quota = await tx.usageQuota.upsert({
-      where: quotaWhere,
-      create: { userId, periodStart, limitCount: env.MONTHLY_REVIEW_LIMIT },
-      update: {},
-    });
-    const reserved = await tx.usageQuota.updateMany({
-      where: {
-        userId,
-        periodStart,
-        usedCount: { lt: quota.limitCount },
-      },
-      data: { usedCount: { increment: 1 } },
-    });
-    if (!reserved.count)
-      throw fail("Batas kuota review bulanan kamu telah habis.", 429, "QUOTA_EXCEEDED", {
-        limit: quota.limitCount,
-        resetAt: new Date(
-          new Date().getFullYear(),
-          new Date().getMonth() + 1,
-          1,
-        ).toISOString(),
-      });
+  const { version, quotaSource } = await prisma.$transaction(async (tx) => {
+    const quotaSource = await reserveReviewCredit(
+      tx,
+      userId,
+      periodStart,
+      env.MONTHLY_REVIEW_LIMIT,
+      new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1),
+    );
     const last = await tx.version.findFirst({
       where: { projectId },
       orderBy: { versionNumber: "desc" },
     });
-    return tx.version.create({
+    const version = await tx.version.create({
       data: { projectId, versionNumber: (last?.versionNumber || 0) + 1, ...data },
     });
+    return { version, quotaSource };
   });
   let jobId: string | null;
   try {
@@ -63,6 +54,7 @@ export async function createVersion(
         requestId,
         quotaPeriodStart: periodKey(periodStart),
         quotaReserved: true,
+        quotaSource,
       },
       { retryLimit: 2, retryDelay: 5, retryBackoff: true },
     );
@@ -71,10 +63,7 @@ export async function createVersion(
   }
   if (!jobId) {
     await prisma.$transaction(async (tx) => {
-      await tx.usageQuota.updateMany({
-        where: { userId, periodStart, usedCount: { gt: 0 } },
-        data: { usedCount: { decrement: 1 } },
-      });
+      await releaseReviewCredit(tx, userId, quotaSource, periodStart);
       await tx.version.update({
         where: { id: version.id },
         data: { status: "FAILED", errorMessage: "Job review gagal dimasukkan ke antrean." },
@@ -194,30 +183,26 @@ export async function retryVersion(
   if (!version) throw fail("Versi tidak ditemukan.", 404, "NOT_FOUND");
   if (version.status !== "FAILED")
     throw fail("Hanya review gagal yang dapat diulang.", 409, "INVALID_STATE");
-  const now = new Date();
-  const periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  const quotaWhere = { userId_periodStart: { userId, periodStart } };
-  await prisma.$transaction(async (tx) => {
-    const quota = await tx.usageQuota.upsert({
-      where: quotaWhere,
-      create: { userId, periodStart, limitCount: env.MONTHLY_REVIEW_LIMIT },
-      update: {},
-    });
-    const reserved = await tx.usageQuota.updateMany({
-      where: { userId, periodStart, usedCount: { lt: quota.limitCount } },
-      data: { usedCount: { increment: 1 } },
-    });
-    if (!reserved.count)
-      throw fail("Batas kuota review bulanan kamu telah habis.", 429, "QUOTA_EXCEEDED", {
-        limit: quota.limitCount,
-        resetAt: new Date(now.getFullYear(), now.getMonth() + 1, 1).toISOString(),
-      });
-    const transitioned = await tx.version.updateMany({
-      where: { id: version.id, status: "FAILED" },
-      data: { status: "QUEUED", errorMessage: null },
-    });
-    if (!transitioned.count) throw fail("Review sedang diproses.", 409, "INVALID_STATE");
+  if (version.retryCount >= MAX_MANUAL_RETRIES)
+    throw fail(
+      "Batas percobaan ulang review ini sudah tercapai. Buat versi baru atau hubungi dukungan.",
+      429,
+      "REVIEW_RETRY_LIMIT",
+    );
+  const transitioned = await prisma.version.updateMany({
+    where: {
+      id: version.id,
+      status: "FAILED",
+      retryCount: { lt: MAX_MANUAL_RETRIES },
+    },
+    data: {
+      status: "QUEUED",
+      errorMessage: null,
+      retryCount: { increment: 1 },
+    },
   });
+  if (!transitioned.count)
+    throw fail("Review sedang diproses atau batas percobaan ulang tercapai.", 409, "INVALID_STATE");
   let jobId: string | null;
   try {
     jobId = await boss.send(
@@ -225,7 +210,6 @@ export async function retryVersion(
       {
         versionId: version.id,
         requestId,
-        quotaPeriodStart: periodKey(periodStart),
         quotaReserved: true,
       },
       { retryLimit: 2, retryDelay: 5, retryBackoff: true },
@@ -234,15 +218,12 @@ export async function retryVersion(
     jobId = null;
   }
   if (!jobId) {
-    await prisma.$transaction(async (tx) => {
-      await tx.usageQuota.updateMany({
-        where: { userId, periodStart, usedCount: { gt: 0 } },
-        data: { usedCount: { decrement: 1 } },
-      });
-      await tx.version.update({
-        where: { id: version.id },
-        data: { status: "FAILED", errorMessage: "Job review gagal dimasukkan ke antrean." },
-      });
+    await prisma.version.update({
+      where: { id: version.id },
+      data: {
+        status: "FAILED",
+        errorMessage: "Job review gagal dimasukkan ke antrean.",
+      },
     });
     throw fail("Antrean review sedang tidak tersedia.", 503, "QUEUE_UNAVAILABLE");
   }

@@ -18,6 +18,13 @@ const schema = z.object({
   STORAGE_ACCESS_KEY: z.string().default(""),
   STORAGE_SECRET_KEY: z.string().default(""),
   FRONTEND_URL: z.string().default("http://localhost:5173"),
+  OPERATOR_NAME: z.string().trim().default(""),
+  PRIVACY_EMAIL: z.union([z.string().email(), z.literal("")]).default(""),
+  GOOGLE_CLIENT_ID: z.string().default(""),
+  BREVO_API_KEY: z.string().default(""),
+  BREVO_SENDER_EMAIL: z.union([z.string().email(), z.literal("")]).default(""),
+  BREVO_SENDER_NAME: z.string().default("Skill Coach"),
+  ADMIN_EMAILS: z.string().default(""),
   PORT: z.coerce.number().default(3000),
   MONTHLY_REVIEW_LIMIT: z.coerce.number().int().positive().default(10),
 });

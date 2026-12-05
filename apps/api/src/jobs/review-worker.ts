@@ -4,6 +4,10 @@ import { PDFParse } from "pdf-parse";
 import mammoth from "mammoth";
 import { prisma, logger, boss, REVIEW_QUEUE } from "../app.js";
 import { env } from "../config.js";
+import {
+  reserveReviewCredit,
+  type QuotaCreditSource,
+} from "../features/billing/quota-credits.service.js";
 import { reviewOutputSchemaFor } from "../ai/review-schemas.js";
 import {
   buildReviewPrompt,
@@ -131,7 +135,8 @@ await boss.work<{
   requestId?: string;
   quotaPeriodStart?: string;
   quotaReserved?: boolean;
-}>(REVIEW_QUEUE, async (jobs) => {
+  quotaSource?: QuotaCreditSource;
+}>(REVIEW_QUEUE, { includeMetadata: true, batchSize: 1 }, async (jobs) => {
   for (const job of jobs) {
     const version = await prisma.version.findUnique({
       where: { id: job.data.versionId },
@@ -321,34 +326,20 @@ await boss.work<{
       const now = new Date(),
         periodStart = job.data.quotaPeriodStart
           ? parseQuotaPeriod(job.data.quotaPeriodStart)
-          : new Date(now.getFullYear(), now.getMonth(), 1),
-        quotaWhere = {
-          userId_periodStart: { userId: version.project.userId, periodStart },
-        };
+          : new Date(now.getFullYear(), now.getMonth(), 1);
       const cost =
         (tokensIn * env.NEBIUS_INPUT_COST_PER_MILLION +
           tokensOut * env.NEBIUS_OUTPUT_COST_PER_MILLION) /
         1_000_000;
       await prisma.$transaction(async (tx) => {
         if (!job.data.quotaReserved) {
-          await tx.usageQuota.upsert({
-            where: quotaWhere,
-            create: {
-              userId: version.project.userId,
-              periodStart,
-              limitCount: env.MONTHLY_REVIEW_LIMIT,
-            },
-            update: {},
-          });
-          const claimed = await tx.usageQuota.updateMany({
-            where: {
-              userId: version.project.userId,
-              periodStart,
-              usedCount: { lt: env.MONTHLY_REVIEW_LIMIT },
-            },
-            data: { usedCount: { increment: 1 } },
-          });
-          if (!claimed.count) throw Error("Kuota habis saat pemrosesan.");
+          await reserveReviewCredit(
+            tx,
+            version.project.userId,
+            periodStart,
+            env.MONTHLY_REVIEW_LIMIT,
+            new Date(periodStart.getFullYear(), periodStart.getMonth() + 1, 1),
+          );
         }
         await tx.review.create({
           data: {
@@ -372,32 +363,28 @@ await boss.work<{
         });
       });
     } catch (e) {
-      logger.error(
-        { err: e, versionId: version.id, requestId: job.data.requestId },
-        "review failed",
-      );
-      await prisma.$transaction(async (tx) => {
-        const markedFailed = await tx.version.updateMany({
-          where: { id: version.id, status: "PROCESSING" },
-          data: {
-            status: "FAILED",
-            errorMessage: "Review tidak dapat diproses. Kamu bisa mencoba lagi.",
-          },
-        });
-        if (markedFailed.count && job.data.quotaReserved) {
-          const reservedPeriod = job.data.quotaPeriodStart
-            ? parseQuotaPeriod(job.data.quotaPeriodStart)
-            : new Date(version.createdAt.getFullYear(), version.createdAt.getMonth(), 1);
-          await tx.usageQuota.updateMany({
-            where: {
-              userId: version.project.userId,
-              periodStart: reservedPeriod,
-              usedCount: { gt: 0 },
-            },
-            data: { usedCount: { decrement: 1 } },
-          });
-        }
+      const willRetry = job.retryCount < job.retryLimit;
+      await prisma.version.updateMany({
+        where: { id: version.id, status: "PROCESSING" },
+        data: {
+          status: willRetry ? "QUEUED" : "FAILED",
+          errorMessage: willRetry
+            ? null
+            : "Review tidak dapat diproses. Kamu bisa mencoba lagi.",
+        },
       });
+      const log = willRetry ? logger.warn.bind(logger) : logger.error.bind(logger);
+      log(
+        {
+          err: e,
+          versionId: version.id,
+          requestId: job.data.requestId,
+          retry: willRetry ? job.retryCount + 1 : undefined,
+          retryLimit: job.retryLimit,
+        },
+        willRetry ? "review failed; scheduling automatic retry" : "review failed permanently",
+      );
+      if (willRetry) throw e;
     }
   }
 });

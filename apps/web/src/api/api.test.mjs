@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { createServer } from "vite";
 import { fileURLToPath } from "node:url";
-const server = await createServer({ root: fileURLToPath(new URL("../../", import.meta.url)), configFile: false, server: { middlewareMode: true }, appType: "custom" });
+const server = await createServer({ root: fileURLToPath(new URL("../../", import.meta.url)), configFile: false, optimizeDeps: { noDiscovery: true, include: [] }, server: { middlewareMode: true }, appType: "custom" });
 const originalFetch = globalThis.fetch;
 try {
   const { apiFetch, ApiError } = await server.ssrLoadModule("/src/api/client.ts");
